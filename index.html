@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Snake Pikachuuu</title>
+  </head>
+  <body>
+    <main class="app">
+      <header class="hud" aria-label="Game status">
+        <div class="brand">
+          <span class="brand-bolt" aria-hidden="true">⚡</span>
+          <h1>Snake Pikachuuu</h1>
+        </div>
+
+        <div class="stats">
+          <div class="stat-card">
+            <span class="stat-label">Score</span>
+            <strong id="score-value" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Best</span>
+            <strong id="highscore-value" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Level</span>
+            <strong id="level-value" class="stat-value">1</strong>
+          </div>
+          <button
+            id="mute-btn"
+            type="button"
+            class="btn btn-secondary"
+            aria-pressed="false"
+          >
+            Sound: On
+          </button>
+        </div>
+      </header>
+
+      <section class="arena-wrapper" aria-label="Game board">
+        <canvas
+          id="game-canvas"
+          width="520"
+          height="520"
+          aria-label="Snake Pikachuuu game board"
+        ></canvas>
+
+        <div id="overlay" class="overlay" role="dialog" aria-modal="true">
+          <div class="overlay-card">
+            <h2 id="overlay-title">Ready to Spark?</h2>
+            <p id="overlay-subtitle">
+              Collect Poké-berries and grow without hitting walls or yourself.
+            </p>
+
+            <div class="settings-row">
+              <label class="field">
+                <span>Speed</span>
+                <select id="difficulty-select">
+                  <option value="chill">Chill</option>
+                  <option value="classic" selected>Classic</option>
+                  <option value="turbo">Turbo</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Walls</span>
+                <select id="wall-mode-select">
+                  <option value="classic" selected>Classic</option>
+                  <option value="wrap">Wrap-Around</option>
+                </select>
+              </label>
+            </div>
+
+            <button id="primary-action-btn" type="button" class="btn btn-primary">
+              Start Game
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="controls-footer">
+        <p class="legend">
+          Move: <kbd>Arrow Keys</kbd> / <kbd>WASD</kbd> &middot; Pause:
+          <kbd>Space</kbd> &middot; Restart: <kbd>R</kbd>
+        </p>
+
+        <div class="dpad" aria-label="On-screen directional pad">
+          <button type="button" class="dpad-btn dpad-up" data-dir="UP" aria-label="Move up">▲</button>
+          <button type="button" class="dpad-btn dpad-left" data-dir="LEFT" aria-label="Move left">◀</button>
+          <button type="button" class="dpad-btn dpad-down" data-dir="DOWN" aria-label="Move down">▼</button>
+          <button type="button" class="dpad-btn dpad-right" data-dir="RIGHT" aria-label="Move right">▶</button>
+        </div>
+      </footer>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
