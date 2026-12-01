@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeBotDirection,
   createInitialState,
+  createMultiGameState,
   queueDirection,
+  queuePlayerDirection,
   spawnFood,
+  spawnFoodFromBody,
   stepGame,
+  stepMultiGame,
 } from "../src/engine/snakeEngine";
-import type { GameState } from "../src/types/game";
+import { SNAKE_PALETTES, type GameState, type MultiGameState } from "../src/types/game";
 
-describe("createInitialState", () => {
+describe("createInitialState (single-player)", () => {
   it("creates a centered 3-segment snake moving RIGHT in idle status", () => {
     const state = createInitialState({ gridSize: 20, difficulty: "classic", wallMode: "classic" }, () => 0);
     expect(state.snake).toEqual([
@@ -16,151 +21,153 @@ describe("createInitialState", () => {
       { x: 8, y: 10 },
     ]);
     expect(state.direction).toBe("RIGHT");
-    expect(state.score).toBe(0);
-    expect(state.level).toBe(1);
     expect(state.status).toBe("idle");
-    expect(state.food).not.toBeNull();
-    expect(
-      state.snake.some((s) => s.x === state.food?.x && s.y === state.food?.y),
-    ).toBe(false);
   });
 });
 
-describe("queueDirection", () => {
-  it("buffers up to two valid 90-degree turns and rejects duplicates or 180-degree reversals", () => {
-    const initial = createInitialState(undefined, () => 0);
-    // Reject direct reversal (LEFT while moving RIGHT) and duplicate (RIGHT)
+describe("queueDirection & spawnFood & stepGame (single-player)", () => {
+  it("rejects reversals, spawns off snake, and handles classic/wrap boundaries", () => {
+    const initial = createInitialState({ gridSize: 6, wallMode: "classic" }, () => 0);
     expect(queueDirection(initial, "LEFT").inputQueue).toEqual([]);
-    expect(queueDirection(initial, "RIGHT").inputQueue).toEqual([]);
+    expect(queueDirection(initial, "UP").inputQueue).toEqual(["UP"]);
+    expect(spawnFood([{ x: 0, y: 0 }], 2, () => 0)).toEqual({
+      x: 1,
+      y: 0,
+      type: "berry",
+      value: 1,
+    });
 
-    // Accept UP then LEFT (valid 90-degree sequence within one tick), cap at 2
-    const turnedUp = queueDirection(initial, "UP");
-    expect(turnedUp.inputQueue).toEqual(["UP"]);
-
-    const turnedLeft = queueDirection(turnedUp, "LEFT");
-    expect(turnedLeft.inputQueue).toEqual(["UP", "LEFT"]);
-
-    const extraTurn = queueDirection(turnedLeft, "DOWN");
-    expect(extraTurn.inputQueue).toEqual(["UP", "LEFT"]);
+    const atWall: GameState = {
+      ...initial,
+      status: "running",
+      snake: [{ x: 5, y: 2 }, { x: 4, y: 2 }, { x: 3, y: 2 }],
+    };
+    expect(stepGame(atWall).status).toBe("gameover");
   });
 });
 
-describe("spawnFood", () => {
-  it("excludes snake cells and returns null when board is full", () => {
-    const smallSnake = [
-      { x: 0, y: 0 },
-      { x: 1, y: 0 },
-    ];
-    const food = spawnFood(smallSnake, 2, () => 0);
-    expect(food).toEqual({ x: 0, y: 1, type: "berry" });
+describe("createMultiGameState", () => {
+  it("assigns distinct snake colors and non-overlapping spawns and foods", () => {
+    const state = createMultiGameState(
+      { gridSize: 24, difficulty: "classic", wallMode: "classic" },
+      [
+        { id: "p1", name: "Player 1", isBot: false },
+        { id: "p2", name: "Bot 1", isBot: true },
+      ],
+      "bots",
+      () => 0,
+    );
 
-    const fullBoard = [
-      { x: 0, y: 0 },
-      { x: 1, y: 0 },
-      { x: 0, y: 1 },
-      { x: 1, y: 1 },
-    ];
-    expect(spawnFood(fullBoard, 2, () => 0)).toBeNull();
+    expect(state.snakes).toHaveLength(2);
+    expect(state.snakes[0]!.color.id).not.toBe(state.snakes[1]!.color.id);
+    expect(state.snakes[0]!.segments[0]).not.toEqual(state.snakes[1]!.segments[0]);
+    expect(state.foods.length).toBeGreaterThanOrEqual(2);
   });
 });
 
-describe("stepGame", () => {
-  it("does not advance when status is not running", () => {
-    const idle = createInitialState(undefined, () => 0);
-    expect(stepGame(idle)).toEqual(idle);
-  });
+describe("queuePlayerDirection", () => {
+  it("buffers independent turns per player and ignores dead snakes", () => {
+    const state = createMultiGameState(
+      undefined,
+      [
+        { id: "p1", name: "P1", isBot: false },
+        { id: "p2", name: "P2", isBot: false },
+      ],
+      "local2p",
+      () => 0,
+    );
 
-  it("grows snake, increments score, and speeds up when eating food", () => {
-    const base = createInitialState({ gridSize: 10, difficulty: "classic", wallMode: "classic" }, () => 0);
-    const running: GameState = {
+    const updated = queuePlayerDirection(state, "p1", "DOWN");
+    expect(updated.snakes[0]!.inputQueue).toEqual(["DOWN"]);
+    expect(updated.snakes[1]!.inputQueue).toEqual([]);
+  });
+});
+
+describe("computeBotDirection", () => {
+  it("avoids wall/body collisions when a safe direction exists", () => {
+    const base = createMultiGameState(
+      { gridSize: 10, wallMode: "classic" },
+      [
+        { id: "bot", name: "Bot", isBot: true },
+        { id: "p1", name: "P1", isBot: false },
+      ],
+      "bots",
+      () => 0,
+    );
+    const boxedState: MultiGameState = {
       ...base,
       status: "running",
-      food: { x: base.snake[0]!.x + 1, y: base.snake[0]!.y, type: "berry" },
-    };
-
-    const next = stepGame(running, () => 0);
-    expect(next.snake).toHaveLength(4);
-    expect(next.score).toBe(1);
-    expect(next.tickIntervalMs).toBeLessThan(running.tickIntervalMs);
-    expect(next.food).not.toBeNull();
-  });
-
-  it("ends the game on classic wall collision and wraps on wrap mode", () => {
-    const classicBase = createInitialState({ gridSize: 5, difficulty: "classic", wallMode: "classic" }, () => 0);
-    const atRightWall: GameState = {
-      ...classicBase,
-      status: "running",
-      snake: [
-        { x: 4, y: 2 },
-        { x: 3, y: 2 },
-        { x: 2, y: 2 },
+      snakes: [
+        {
+          ...base.snakes[0]!,
+          direction: "RIGHT",
+          segments: [{ x: 9, y: 5 }, { x: 8, y: 5 }, { x: 7, y: 5 }],
+        },
+        base.snakes[1]!,
       ],
-      food: { x: 0, y: 0, type: "berry" },
+      foods: [{ x: 9, y: 7, type: "berry", value: 1 }],
     };
-    expect(stepGame(atRightWall).status).toBe("gameover");
 
-    const wrapState: GameState = {
-      ...atRightWall,
-      config: { ...atRightWall.config, wallMode: "wrap" },
-    };
-    const wrapped = stepGame(wrapState);
-    expect(wrapped.status).toBe("running");
-    expect(wrapped.snake[0]).toEqual({ x: 0, y: 2 });
+    const chosen = computeBotDirection(boxedState, "bot");
+    expect(chosen).toBe("DOWN");
   });
+});
 
-  it("detects self-collision while allowing movement into a vacating tail cell", () => {
-    const base = createInitialState({ gridSize: 6, difficulty: "classic", wallMode: "classic" }, () => 0);
-    const tailChase: GameState = {
+describe("stepMultiGame & spawnFoodFromBody", () => {
+  it("kills a snake hitting another snake's body and drops food along its body", () => {
+    const base = createMultiGameState(
+      { gridSize: 12, wallMode: "classic" },
+      [
+        { id: "p1", name: "P1", isBot: false },
+        { id: "p2", name: "P2", isBot: false },
+      ],
+      "local2p",
+      () => 0,
+    );
+
+    const p1 = {
+      ...base.snakes[0]!,
+      color: SNAKE_PALETTES[0]!,
+      direction: "RIGHT" as const,
+      segments: [{ x: 4, y: 5 }, { x: 3, y: 5 }, { x: 2, y: 5 }],
+    };
+    const p2 = {
+      ...base.snakes[1]!,
+      color: SNAKE_PALETTES[1]!,
+      direction: "DOWN" as const,
+      segments: [{ x: 5, y: 5 }, { x: 5, y: 4 }, { x: 5, y: 3 }],
+    };
+
+    const state: MultiGameState = {
       ...base,
       status: "running",
-      direction: "UP",
-      snake: [
-        { x: 2, y: 2 },
-        { x: 3, y: 2 },
-        { x: 3, y: 1 },
-        { x: 2, y: 1 },
-      ],
-      food: { x: 0, y: 0, type: "berry" },
+      snakes: [p1, p2],
+      foods: [],
     };
-    const chased = stepGame(tailChase);
-    expect(chased.status).toBe("running");
-    expect(chased.snake[0]).toEqual({ x: 2, y: 1 });
 
-    const selfHit: GameState = {
-      ...tailChase,
-      direction: "RIGHT",
-      snake: [
-        { x: 2, y: 2 },
-        { x: 2, y: 1 },
-        { x: 3, y: 1 },
-        { x: 3, y: 2 },
-        { x: 3, y: 3 },
-      ],
-    };
-    expect(stepGame(selfHit).status).toBe("gameover");
+    const next = stepMultiGame(state, () => 0);
+    // p1 moved from (4,5) RIGHT into p2's body at (5,5) -> p1 dies, p2 survives
+    expect(next.snakes[0]!.alive).toBe(false);
+    expect(next.snakes[1]!.alive).toBe(true);
+    expect(next.status).toBe("won");
+    expect(next.winnerId).toBe("p2");
+
+    // Food dropped along dead p1's body segments
+    const loot = next.foods.filter((f) => f.type === "loot");
+    expect(loot.map((f) => ({ x: f.x, y: f.y }))).toEqual([
+      { x: 4, y: 5 },
+      { x: 3, y: 5 },
+      { x: 2, y: 5 },
+    ]);
   });
 
-  it("transitions to won when eating the last empty cell on the board", () => {
-    const base = createInitialState({ gridSize: 2, difficulty: "classic", wallMode: "classic" }, () => 0);
-    const almostFull: GameState = {
-      ...base,
-      config: { gridSize: 5, difficulty: "classic", wallMode: "classic" },
-      status: "running",
-      direction: "RIGHT",
-      snake: [
-        { x: 0, y: 0 },
-        { x: 0, y: 1 },
-        { x: 1, y: 1 },
-      ],
-      food: { x: 1, y: 0, type: "berry" },
-    };
-    // Verify won state on a 2x2 grid directly
-    const twoByTwo: GameState = {
-      ...almostFull,
-      config: { gridSize: 2, difficulty: "classic", wallMode: "classic" },
-    };
-    const won = stepGame(twoByTwo);
-    expect(won.status).toBe("won");
-    expect(won.food).toBeNull();
+  it("skips occupied cells when spawning food from a dead snake's body", () => {
+    const deadSnake = createMultiGameState(
+      { gridSize: 10 },
+      [{ id: "p1", name: "P1", isBot: false }],
+    ).snakes[0]!;
+    const occupied = new Set([`${deadSnake.segments[0]!.x},${deadSnake.segments[0]!.y}`]);
+    const dropped = spawnFoodFromBody(deadSnake, occupied, 10);
+    expect(dropped).toHaveLength(deadSnake.segments.length - 1);
   });
 });

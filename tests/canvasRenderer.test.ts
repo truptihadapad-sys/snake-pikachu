@@ -1,14 +1,25 @@
 import { describe, expect, it, vi } from "vitest";
-import { createInitialState } from "../src/engine/snakeEngine";
+import { createInitialState, createMultiGameState } from "../src/engine/snakeEngine";
 import { CanvasRenderer } from "../src/renderer/canvasRenderer";
 
 function createMockCanvas() {
+  const fillStyles: string[] = [];
   const ctx = {
-    fillStyle: "",
+    _fillStyle: "",
+    set fillStyle(value: string) {
+      this._fillStyle = value;
+      fillStyles.push(value);
+    },
+    get fillStyle() {
+      return this._fillStyle;
+    },
     strokeStyle: "",
     lineWidth: 1,
+    font: "",
+    textAlign: "start",
     setTransform: vi.fn(),
     fillRect: vi.fn(),
+    fillText: vi.fn(),
     beginPath: vi.fn(),
     closePath: vi.fn(),
     arc: vi.fn(),
@@ -29,7 +40,7 @@ function createMockCanvas() {
     getContext: vi.fn(() => ctx),
   } as unknown as HTMLCanvasElement;
 
-  return { canvas, ctx };
+  return { canvas, ctx, fillStyles };
 }
 
 describe("CanvasRenderer", () => {
@@ -45,23 +56,45 @@ describe("CanvasRenderer", () => {
     expect(ctx.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
   });
 
-  it("draws checkerboard board cells", () => {
+  it("draws checkerboard board cells and single-player state", () => {
     const { canvas, ctx } = createMockCanvas();
     const renderer = new CanvasRenderer(canvas, 200, ctx);
 
     renderer.drawBoard(4);
-    // 1 background clear + 16 cells
     expect(ctx.fillRect).toHaveBeenCalledTimes(17);
+
+    const single = createInitialState({ gridSize: 10 }, () => 0);
+    renderer.render(single, 1000);
+    expect(ctx.arc).toHaveBeenCalled();
   });
 
-  it("draws food and snake layers during render", () => {
-    const { canvas, ctx } = createMockCanvas();
-    const renderer = new CanvasRenderer(canvas, 400, ctx);
-    const state = createInitialState({ gridSize: 10 }, () => 0);
+  it("renders multi-snake distinct color palettes, player labels, and body-drop loot", () => {
+    const { canvas, ctx, fillStyles } = createMockCanvas();
+    const renderer = new CanvasRenderer(canvas, 520, ctx);
 
-    renderer.render(state, 1000);
-    expect(ctx.fillRect).toHaveBeenCalled();
-    expect(ctx.arc).toHaveBeenCalled();
-    expect(ctx.translate).toHaveBeenCalledTimes(1);
+    const base = createMultiGameState(
+      { gridSize: 20 },
+      [
+        { id: "p1", name: "Pika", isBot: false },
+        { id: "p2", name: "Flame", isBot: true },
+      ],
+      "bots",
+      () => 0,
+    );
+
+    const state = {
+      ...base,
+      foods: [
+        ...base.foods,
+        { x: 5, y: 5, type: "loot" as const, value: 1, color: "#38bdf8" },
+      ],
+    };
+
+    renderer.render(state, 500);
+    expect(fillStyles).toContain(state.snakes[0]!.color.primary);
+    expect(fillStyles).toContain(state.snakes[1]!.color.primary);
+    expect(fillStyles).toContain("#38bdf8");
+    expect(ctx.fillText).toHaveBeenCalledWith("Pika", expect.any(Number), expect.any(Number));
+    expect(ctx.fillText).toHaveBeenCalledWith("Flame", expect.any(Number), expect.any(Number));
   });
 });

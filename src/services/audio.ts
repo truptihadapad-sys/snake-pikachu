@@ -84,6 +84,22 @@ export class AudioService {
     ]);
   }
 
+  public playElimination(): void {
+    this.playSequence([
+      { freq: 440, durationSec: 0.08, delaySec: 0, type: "square", gain: 0.09 },
+      { freq: 293.66, durationSec: 0.12, delaySec: 0.07, type: "square", gain: 0.09 },
+    ]);
+  }
+
+  public playVictory(): void {
+    this.playSequence([
+      { freq: 523.25, durationSec: 0.08, delaySec: 0, type: "triangle", gain: 0.13 },
+      { freq: 659.25, durationSec: 0.08, delaySec: 0.07, type: "triangle", gain: 0.13 },
+      { freq: 783.99, durationSec: 0.08, delaySec: 0.14, type: "triangle", gain: 0.13 },
+      { freq: 1046.5, durationSec: 0.16, delaySec: 0.21, type: "triangle", gain: 0.15 },
+    ]);
+  }
+
   private ensureContext(): AudioContextLike | null {
     if (this.muted) {
       return null;

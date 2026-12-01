@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Snake Pikachuuu</title>
+    <title>Snake Pikachuuu — Multiplayer Arena</title>
   </head>
   <body>
     <main class="app">
@@ -15,7 +15,7 @@
 
         <div class="stats">
           <div class="stat-card">
-            <span class="stat-label">Score</span>
+            <span class="stat-label">Your Score</span>
             <strong id="score-value" class="stat-value">0</strong>
           </div>
           <div class="stat-card">
@@ -35,6 +35,8 @@
             Sound: On
           </button>
         </div>
+
+        <div id="scoreboard" class="scoreboard" aria-label="Player scoreboard"></div>
       </header>
 
       <section class="arena-wrapper" aria-label="Game board">
@@ -42,17 +44,27 @@
           id="game-canvas"
           width="520"
           height="520"
-          aria-label="Snake Pikachuuu game board"
+          aria-label="Snake Pikachuuu multiplayer board"
         ></canvas>
 
         <div id="overlay" class="overlay" role="dialog" aria-modal="true">
           <div class="overlay-card">
-            <h2 id="overlay-title">Ready to Spark?</h2>
+            <h2 id="overlay-title">Multiplayer Arena</h2>
             <p id="overlay-subtitle">
-              Collect Poké-berries and grow without hitting walls or yourself.
+              Hit another snake's body to eliminate them and eat their dropped loot!
             </p>
 
             <div class="settings-row">
+              <label class="field field-full">
+                <span>Game Mode</span>
+                <select id="mode-select">
+                  <option value="bots" selected>Solo vs. AI Bots (4 Snakes)</option>
+                  <option value="local2p">Local 2-Player (WASD vs. Arrows)</option>
+                  <option value="online-host">Online: Host Room</option>
+                  <option value="online-guest">Online: Join Room</option>
+                </select>
+              </label>
+
               <label class="field">
                 <span>Speed</span>
                 <select id="difficulty-select">
@@ -71,8 +83,27 @@
               </label>
             </div>
 
+            <div id="online-controls" class="online-controls hidden">
+              <div class="room-row">
+                <input
+                  id="room-code-input"
+                  type="text"
+                  maxlength="8"
+                  placeholder="Room Code"
+                  aria-label="Room code"
+                />
+                <button id="room-action-btn" type="button" class="btn btn-secondary">
+                  Create Room
+                </button>
+              </div>
+              <button id="copy-link-btn" type="button" class="btn btn-secondary hidden">
+                Copy Invite Link
+              </button>
+              <p id="room-status" class="room-status"></p>
+            </div>
+
             <button id="primary-action-btn" type="button" class="btn btn-primary">
-              Start Game
+              Start Match
             </button>
           </div>
         </div>
@@ -80,8 +111,9 @@
 
       <footer class="controls-footer">
         <p class="legend">
-          Move: <kbd>Arrow Keys</kbd> / <kbd>WASD</kbd> &middot; Pause:
-          <kbd>Space</kbd> &middot; Restart: <kbd>R</kbd>
+          P1: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &middot; P2 / Solo:
+          <kbd>Arrows</kbd> &middot; Pause: <kbd>Space</kbd> &middot; Restart:
+          <kbd>R</kbd>
         </p>
 
         <div class="dpad" aria-label="On-screen directional pad">

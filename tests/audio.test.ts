@@ -57,13 +57,15 @@ describe("AudioService", () => {
     service.playEat();
     service.playMilestone();
     service.playGameOver();
+    service.playElimination();
+    service.playVictory();
     expect(factory).not.toHaveBeenCalled();
 
     service.setMuted(false);
     expect(service.isMuted()).toBe(false);
   });
 
-  it("lazily initializes AudioContext and schedules tones for eat, milestone, and game over", () => {
+  it("lazily initializes AudioContext and schedules tones for eat, milestone, game over, elimination, and victory", () => {
     const mock = createMockAudioContext();
     const factory = vi.fn(() => mock.context);
     const service = new AudioService(false, factory);
@@ -79,5 +81,11 @@ describe("AudioService", () => {
 
     service.playGameOver();
     expect(mock.oscillators).toHaveLength(7);
+
+    service.playElimination();
+    expect(mock.oscillators).toHaveLength(9);
+
+    service.playVictory();
+    expect(mock.oscillators).toHaveLength(13);
   });
 });

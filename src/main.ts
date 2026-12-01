@@ -1,6 +1,7 @@
 import "./styles/main.css";
 import { CanvasRenderer } from "./renderer/canvasRenderer";
 import { AudioService } from "./services/audio";
+import { MultiplayerService } from "./services/multiplayer";
 import { GameController, type ControllerElements } from "./ui/controller";
 
 function queryElements(): ControllerElements {
@@ -17,12 +18,19 @@ function queryElements(): ControllerElements {
     scoreValue: getById("score-value"),
     highScoreValue: getById("highscore-value"),
     levelValue: getById("level-value"),
+    scoreboard: getById("scoreboard"),
     muteBtn: getById<HTMLButtonElement>("mute-btn"),
     overlay: getById("overlay"),
     overlayTitle: getById("overlay-title"),
     overlaySubtitle: getById("overlay-subtitle"),
+    modeSelect: getById<HTMLSelectElement>("mode-select"),
     difficultySelect: getById<HTMLSelectElement>("difficulty-select"),
     wallModeSelect: getById<HTMLSelectElement>("wall-mode-select"),
+    onlineControls: getById("online-controls"),
+    roomCodeInput: getById<HTMLInputElement>("room-code-input"),
+    roomActionBtn: getById<HTMLButtonElement>("room-action-btn"),
+    copyLinkBtn: getById<HTMLButtonElement>("copy-link-btn"),
+    roomStatus: getById("room-status"),
     primaryActionBtn: getById<HTMLButtonElement>("primary-action-btn"),
     dpadButtons: document.querySelectorAll<HTMLButtonElement>(".dpad-btn"),
   };
@@ -42,7 +50,8 @@ function bootstrap(): void {
   window.addEventListener("resize", syncCanvasSize);
 
   const audio = new AudioService();
-  const controller = new GameController(els, renderer, audio);
+  const multiplayer = new MultiplayerService();
+  const controller = new GameController(els, renderer, audio, multiplayer);
   controller.attach();
 }
 
