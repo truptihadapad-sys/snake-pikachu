@@ -7,19 +7,25 @@ import {
 } from "../src/services/multiplayer";
 
 function createMockConnection() {
-  const handlers = new Map<string, ((...args: unknown[]) => void)[]>();
+  const handlers = new Map<string, ((...args: never[]) => void)[]>();
   const sent: unknown[] = [];
+
+  function on(event: "open", cb: () => void): void;
+  function on(event: "data", cb: (data: unknown) => void): void;
+  function on(event: "close", cb: () => void): void;
+  function on(event: "error", cb: (err: Error) => void): void;
+  function on(event: string, cb: (...args: never[]) => void): void {
+    const list = handlers.get(event) ?? [];
+    list.push(cb);
+    handlers.set(event, list);
+  }
 
   const conn: DataConnectionLike = {
     send: vi.fn((data: unknown) => {
       sent.push(data);
     }),
     close: vi.fn(),
-    on(event: string, cb: (...args: unknown[]) => void) {
-      const list = handlers.get(event) ?? [];
-      list.push(cb);
-      handlers.set(event, list);
-    },
+    on,
   };
 
   return {
@@ -27,20 +33,26 @@ function createMockConnection() {
     sent,
     emit(event: string, ...args: unknown[]) {
       for (const cb of handlers.get(event) ?? []) {
-        cb(...args);
+        Reflect.apply(cb, undefined, args);
       }
     },
   };
 }
 
 function createMockPeer(outgoingConn?: DataConnectionLike) {
-  const handlers = new Map<string, ((...args: unknown[]) => void)[]>();
+  const handlers = new Map<string, ((...args: never[]) => void)[]>();
+
+  function on(event: "open", cb: (id: string) => void): void;
+  function on(event: "connection", cb: (conn: DataConnectionLike) => void): void;
+  function on(event: "error", cb: (err: Error) => void): void;
+  function on(event: string, cb: (...args: never[]) => void): void {
+    const list = handlers.get(event) ?? [];
+    list.push(cb);
+    handlers.set(event, list);
+  }
+
   const peer: PeerLike = {
-    on(event: string, cb: (...args: unknown[]) => void) {
-      const list = handlers.get(event) ?? [];
-      list.push(cb);
-      handlers.set(event, list);
-    },
+    on,
     connect: vi.fn(() => outgoingConn ?? createMockConnection().conn),
     destroy: vi.fn(),
   };
@@ -49,7 +61,7 @@ function createMockPeer(outgoingConn?: DataConnectionLike) {
     peer,
     emit(event: string, ...args: unknown[]) {
       for (const cb of handlers.get(event) ?? []) {
-        cb(...args);
+        Reflect.apply(cb, undefined, args);
       }
     },
   };

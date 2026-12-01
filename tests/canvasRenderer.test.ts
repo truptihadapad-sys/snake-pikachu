@@ -4,14 +4,14 @@ import { CanvasRenderer } from "../src/renderer/canvasRenderer";
 
 function createMockCanvas() {
   const fillStyles: string[] = [];
+  let currentFillStyle = "";
   const ctx = {
-    _fillStyle: "",
     set fillStyle(value: string) {
-      this._fillStyle = value;
+      currentFillStyle = value;
       fillStyles.push(value);
     },
     get fillStyle() {
-      return this._fillStyle;
+      return currentFillStyle;
     },
     strokeStyle: "",
     lineWidth: 1,

@@ -10,6 +10,7 @@ import {
   type GameConfig,
   type GameMode,
   type GameState,
+  type GameStatus,
   type MultiGameState,
   type PlayerSpec,
   type Point,
@@ -677,7 +678,7 @@ export function stepMultiGame(
     preset.baseIntervalMs - maxScore * preset.stepReductionMs,
   );
 
-  let nextStatus = state.status;
+  let nextStatus: GameStatus = state.status;
   let winnerId: string | null = state.winnerId;
 
   if (state.snakes.length > 1) {
